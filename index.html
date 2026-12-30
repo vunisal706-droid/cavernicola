@@ -2310,11 +2310,11 @@ function drawWin(){
 const HJ={heroe:[13,68,52,.441,.971],rap:[6,54,38,.519,.974],rex:[7,112,80,.527,.9875],tri:[6,64,43,.43,.977],mam:[7,90,72,.378,.986],sie:[6,42,24,.5,.958],pte:[6,50,40,.44,.5],mur:[6,33,24.7,.5,.5],
   palm:[2,64,86,.5,.988],hele:[2,34,22,.5,.95],arbj:[2,62,80,.5,.988],arbu:[2,32,19,.5,.95],seta:[2,16,14,.5,.93],esta:[2,20,33,.5,.97],cris:[3,24,24,.5,.96],crad:[1,30,17,.5,.94],hues:[1,24,14,.5,.93],cost:[1,50,27,.5,.96],acac:[2,84,60,.5,.983],hier:[2,26,17,.5,.94],arbs:[2,54,56,.5,.982],volc:[1,120,86,.5,.988],
   obro:[4,36,27,.5,.963],toco:[4,36,27,.5,.963],cofc:[2,27,27,.5,.963],huev:[1,16,20,.5,.95],arma:[6,18,18,.5,.5],lanz:[1,32,10,.469,.5],garr:[1,22,22,.5,.5],bolf:[4,20,20,.5,.5],pl:[4,86,34,.5,.235],h_idle:[1,174,259,.52,1],h_win:[1,160,266,.55,1],
-  g0:[1,480,63],g1:[1,480,63],g2:[1,480,63],g3:[1,480,63],fondo0:[1,620,270],fondo1:[1,620,270],fondo2:[1,620,270],fondo3:[1,620,270],cerca0:[1,1000,120],cerca1:[1,1000,120],cerca2:[1,1000,120],cerca3:[1,1000,120],bruma:[1,512,96]};
+  g0:[1,480,63],g1:[1,480,63],g2:[1,480,63],g3:[1,480,63],fondo0:[1,620,270],fondo1:[1,620,270],fondo2:[1,620,270],fondo3:[1,620,270],cerca1:[1,1000,120],cerca2:[1,1000,120],medio0:[1,484,132.5],medio3:[1,441,134.5],bruma:[1,512,96]};
 let GX=null;const LZ={};
 (function(){
   const im={},ns=Object.keys(HJ);let n=0;
-  ns.forEach(k=>{const i=new Image();i.onload=()=>{im[k]=i;if(++n===ns.length)GX=im;};i.onerror=()=>{};i.src='img/'+k+'.webp?v=1';});
+  ns.forEach(k=>{const i=new Image();i.onload=()=>{im[k]=i;if(++n===ns.length)GX=im;};i.onerror=()=>{};i.src='img/'+k+'.webp?v=2';});
   const halo=(r,g,b,d)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${r},${g},${b},1)`);q.addColorStop(d,`rgba(${r},${g},${b},.42)`);q.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=q;x.fillRect(0,0,64,64);return c;};
   LZ.fuego=halo(255,150,50,.3);LZ.oro=halo(255,222,120,.3);LZ.azul=halo(120,200,255,.35);LZ.rojo=halo(255,90,40,.3);LZ.verde=halo(150,255,90,.3);LZ.humo=halo(214,206,196,.55);LZ.polvo=halo(190,164,128,.55);LZ.blanco=halo(255,255,240,.35);
 })();
@@ -2334,10 +2334,13 @@ function bruma(y,h,v,a,vel){
 function fondo3D(){
   const n=currentLevel-1,q=camX*0.3;
   _drawImage(GX['fondo'+n],-Math.min(140,camX*0.032),0,620,270);
-  if(n===3){const x=343-Math.min(140,camX*0.032);luz('fuego',x,18,62+5*Math.sin(frame*0.05),0.34+0.08*Math.sin(frame*0.07));luz('oro',x,20,22,0.4+0.12*Math.sin(frame*0.11));}
+  if(n===3){const x=310-Math.min(140,camX*0.032);luz('fuego',x,34,62+5*Math.sin(frame*0.05),0.34+0.08*Math.sin(frame*0.07));luz('oro',x,38,22,0.4+0.12*Math.sin(frame*0.11));}
   if(n<2)bruma(120,96,0.12,[0.2,0.3][n],0.1);
-  const im=GX['cerca'+n],y=106;
-  for(let k=Math.floor(q/1000);k*1000<q+W;k++){const X=k*1000-q;if(k%2){$.save();$.translate(X+1000,y);$.scale(-1,1);_drawImage(im,0,0,1000,120);$.restore();}else _drawImage(im,X,y,1000,120);}
+  const m=GX['medio'+n];
+  if(m){ // campamento a media distancia: la lámina se repite, una vez del derecho y otra del revés
+    const h=HJ['medio'+n],w=h[1],p=w-10;for(let k=Math.floor(q/p)-1;k*p<q+W;k++){const X=k*p-q,y=GROUND_Y+3-h[2];if(X+w<0)continue;if(k%2){$.save();$.translate(X+w,y);$.scale(-1,1);_drawImage(m,0,0,w,h[2]);$.restore();}else _drawImage(m,X,y,w,h[2]);}
+  }else{const im=GX['cerca'+n],y=106;
+  for(let k=Math.floor(q/1000);k*1000<q+W;k++){const X=k*1000-q;if(k%2){$.save();$.translate(X+1000,y);$.scale(-1,1);_drawImage(im,0,0,1000,120);$.restore();}else _drawImage(im,X,y,1000,120);}}
   if(n<2)bruma(150,76,0.45,[0.22,0.34][n],-0.16);
 }
 let camSuelo=0,nivSuelo=1;
@@ -2568,11 +2571,11 @@ requestAnimationFrame(loop);
 <script>
 /* Aviso de novedades: sale una sola vez en cada dispositivo */
 (function(){
-  var K='trog-novedad',ID='2026-12-30-escaleras';
+  var K='trog-novedad',ID='2026-12-30-jungla';
   try{if(localStorage.getItem(K)===ID)return;}catch(e){return;}
   var d=document.createElement('div');d.setAttribute('role','status');
   d.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:calc(100% - 28px);background:#fff8e6;color:#3a1e08;border:2px solid #3a1e08;border-radius:14px;padding:10px 14px;font:14px/1.35 Arial,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 8px 22px rgba(0,0,0,.35)';
-  d.innerHTML='<span><b>Novedad:</b> ahora puedes subir a todas las plataformas y buscar los huevos de dinosaurio.</span><button type="button" style="border:0;background:#ffb400;color:#3a1e08;font:bold 14px Arial;border-radius:9px;padding:6px 12px;cursor:pointer">Vale</button>';
+  d.innerHTML='<span><b>Novedad:</b> la jungla y el volcán estrenan paisaje, con dinosaurios y ríos de lava.</span><button type="button" style="border:0;background:#ffb400;color:#3a1e08;font:bold 14px Arial;border-radius:9px;padding:6px 12px;cursor:pointer">Vale</button>';
   function fuera(){try{localStorage.setItem(K,ID);}catch(e){}d.remove();}
   d.querySelector('button').onclick=fuera;setTimeout(fuera,9000);
   document.body.appendChild(d);
