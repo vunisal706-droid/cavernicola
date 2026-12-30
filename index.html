@@ -1420,6 +1420,8 @@ function update(){
         }
         break;
     }
+    // los jefes no se salen del mapa: si no, no se les podría vencer
+    if(e.type==='trex'||e.type==='mamut')e.x=Math.max(16,Math.min(LEVEL_W-e.w-16,e.x));
     if(!P.dead&&P.invuln<=0&&!e.dead&&overlap(e,P)){
       pHit();
       // Separar al enemigo del jugador para evitar que se quede encima
@@ -2310,11 +2312,11 @@ function drawWin(){
 const HJ={heroe:[13,68,52,.441,.971],rap:[6,54,38,.519,.974],rex:[7,112,80,.527,.9875],tri:[6,64,43,.43,.977],mam:[7,90,72,.378,.986],sie:[6,42,24,.5,.958],pte:[6,50,40,.44,.5],mur:[6,33,24.7,.5,.5],
   palm:[2,64,86,.5,.988],hele:[2,34,22,.5,.95],arbj:[2,62,80,.5,.988],arbu:[2,32,19,.5,.95],seta:[2,16,14,.5,.93],esta:[2,20,33,.5,.97],cris:[3,24,24,.5,.96],crad:[1,30,17,.5,.94],hues:[1,24,14,.5,.93],cost:[1,50,27,.5,.96],acac:[2,84,60,.5,.983],hier:[2,26,17,.5,.94],arbs:[2,54,56,.5,.982],volc:[1,120,86,.5,.988],
   obro:[4,36,27,.5,.963],toco:[4,36,27,.5,.963],cofc:[2,27,27,.5,.963],huev:[1,16,20,.5,.95],arma:[6,18,18,.5,.5],lanz:[1,32,10,.469,.5],garr:[1,22,22,.5,.5],bolf:[4,20,20,.5,.5],pl:[4,86,34,.5,.235],h_idle:[1,174,259,.52,1],h_win:[1,160,266,.55,1],
-  g0:[1,480,63],g1:[1,480,63],g2:[1,480,63],g3:[1,480,63],fondo0:[1,620,270],fondo1:[1,1179.4,270],fondo2:[1,620,270],fondo3:[1,620,270],cerca1:[1,1000,120],cerca2:[1,1000,120],medio0:[1,484,132.5],medio3:[1,441,134.5],bruma:[1,512,96]};
+  g0:[1,480,63],g1:[1,480,63],g2:[1,480,63],g3:[1,480,63],fondo0:[1,620,270],fondo1:[1,1179.4,270],fondo2:[1,620,270],fondo3:[1,620,270],cerca1:[1,1000,120],medio0:[1,484,132.5],medio2:[1,484,90.7],medio3:[1,441,134.5],bruma:[1,512,96]};
 let GX=null;const LZ={};
 (function(){
   const im={},ns=Object.keys(HJ);let n=0;
-  ns.forEach(k=>{const i=new Image();i.onload=()=>{im[k]=i;if(++n===ns.length)GX=im;};i.onerror=()=>{};i.src='img/'+k+'.webp?v=3';});
+  ns.forEach(k=>{const i=new Image();i.onload=()=>{im[k]=i;if(++n===ns.length)GX=im;};i.onerror=()=>{};i.src='img/'+k+'.webp?v=5';});
   const halo=(r,g,b,d)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${r},${g},${b},1)`);q.addColorStop(d,`rgba(${r},${g},${b},.42)`);q.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=q;x.fillRect(0,0,64,64);return c;};
   LZ.fuego=halo(255,150,50,.3);LZ.oro=halo(255,222,120,.3);LZ.azul=halo(120,200,255,.35);LZ.rojo=halo(255,90,40,.3);LZ.verde=halo(150,255,90,.3);LZ.humo=halo(214,206,196,.55);LZ.polvo=halo(190,164,128,.55);LZ.blanco=halo(255,255,240,.35);
 })();
@@ -2574,11 +2576,11 @@ requestAnimationFrame(loop);
 <script>
 /* Aviso de novedades: sale una sola vez en cada dispositivo */
 (function(){
-  var K='trog-novedad',ID='2026-12-30-hielo';
+  var K='trog-novedad',ID='2026-12-30-sabana';
   try{if(localStorage.getItem(K)===ID)return;}catch(e){return;}
   var d=document.createElement('div');d.setAttribute('role','status');
   d.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:calc(100% - 28px);background:#fff8e6;color:#3a1e08;border:2px solid #3a1e08;border-radius:14px;padding:10px 14px;font:14px/1.35 Arial,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 8px 22px rgba(0,0,0,.35)';
-  d.innerHTML='<span><b>Novedad:</b> paisajes nuevos en la jungla, la cueva de hielo y el volcán.</span><button type="button" style="border:0;background:#ffb400;color:#3a1e08;font:bold 14px Arial;border-radius:9px;padding:6px 12px;cursor:pointer">Vale</button>';
+  d.innerHTML='<span><b>Novedad:</b> paisajes nuevos en los cuatro mundos: jungla, hielo, sabana y volcán.</span><button type="button" style="border:0;background:#ffb400;color:#3a1e08;font:bold 14px Arial;border-radius:9px;padding:6px 12px;cursor:pointer">Vale</button>';
   function fuera(){try{localStorage.setItem(K,ID);}catch(e){}d.remove();}
   d.querySelector('button').onclick=fuera;setTimeout(fuera,9000);
   document.body.appendChild(d);
