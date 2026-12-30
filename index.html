@@ -2312,11 +2312,11 @@ function drawWin(){
 const HJ={heroe:[13,68,52,.441,.971],rap:[6,54,38,.519,.974],rex:[7,112,80,.527,.9875],tri:[6,64,43,.43,.977],mam:[7,90,72,.378,.986],sie:[6,42,24,.5,.958],pte:[6,50,40,.44,.5],mur:[6,33,24.7,.5,.5],
   palm:[2,64,86,.5,.988],hele:[2,34,22,.5,.95],arbj:[2,62,80,.5,.988],arbu:[2,32,19,.5,.95],seta:[2,16,14,.5,.93],esta:[2,20,33,.5,.97],cris:[3,24,24,.5,.96],crad:[1,30,17,.5,.94],hues:[1,24,14,.5,.93],cost:[1,50,27,.5,.96],acac:[2,84,60,.5,.983],hier:[2,26,17,.5,.94],arbs:[2,54,56,.5,.982],volc:[1,120,86,.5,.988],
   obro:[4,36,27,.5,.963],toco:[4,36,27,.5,.963],cofc:[2,27,27,.5,.963],huev:[1,16,20,.5,.95],arma:[6,18,18,.5,.5],lanz:[1,32,10,.469,.5],garr:[1,22,22,.5,.5],bolf:[4,20,20,.5,.5],pl:[4,86,34,.5,.235],h_idle:[1,174,259,.52,1],h_win:[1,160,266,.55,1],
-  g0:[1,480,63],g1:[1,480,63],g2:[1,480,63],g3:[1,480,63],fondo0:[1,620,270],fondo1:[1,1179.4,270],fondo2:[1,620,270],fondo3:[1,620,270],cerca1:[1,1000,120],medio0:[1,484,132.5],medio2:[1,484,90.7],medio3:[1,441,134.5],bruma:[1,512,96]};
+  g0:[1,480,63],g1:[1,480,63],g2:[1,480,63],g3:[1,480,63],fondo0:[1,620,270],fondo1:[1,1179.4,270],fondo2:[1,620,270],fondo3:[1,620,270],cerca1:[1,1000,120],medio0:[1,484,132.5],medio2:[1,484,90.7],medio2b:[1,440,97.9],medio3:[1,441,134.5],bruma:[1,512,96]};
 let GX=null;const LZ={};
 (function(){
   const im={},ns=Object.keys(HJ);let n=0;
-  ns.forEach(k=>{const i=new Image();i.onload=()=>{im[k]=i;if(++n===ns.length)GX=im;};i.onerror=()=>{};i.src='img/'+k+'.webp?v=5';});
+  ns.forEach(k=>{const i=new Image();i.onload=()=>{im[k]=i;if(++n===ns.length)GX=im;};i.onerror=()=>{};i.src='img/'+k+'.webp?v=6';});
   const halo=(r,g,b,d)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${r},${g},${b},1)`);q.addColorStop(d,`rgba(${r},${g},${b},.42)`);q.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=q;x.fillRect(0,0,64,64);return c;};
   LZ.fuego=halo(255,150,50,.3);LZ.oro=halo(255,222,120,.3);LZ.azul=halo(120,200,255,.35);LZ.rojo=halo(255,90,40,.3);LZ.verde=halo(150,255,90,.3);LZ.humo=halo(214,206,196,.55);LZ.polvo=halo(190,164,128,.55);LZ.blanco=halo(255,255,240,.35);
 })();
@@ -2340,8 +2340,9 @@ function fondo3D(){
   if(n===3){const x=310-Math.min(140,camX*0.032);luz('fuego',x,34,62+5*Math.sin(frame*0.05),0.34+0.08*Math.sin(frame*0.07));luz('oro',x,38,22,0.4+0.12*Math.sin(frame*0.11));}
   if(n<2)bruma(120,96,0.12,[0.2,0.3][n],0.1);
   const m=GX['medio'+n];
-  if(m){ // campamento a media distancia: la lámina se repite, una vez del derecho y otra del revés
-    const h=HJ['medio'+n],w=h[1],p=w-10;for(let k=Math.floor(q/p)-1;k*p<q+W;k++){const X=k*p-q,y=GROUND_Y+3-h[2];if(X+w<0)continue;if(k%2){$.save();$.translate(X+w,y);$.scale(-1,1);_drawImage(m,0,0,w,h[2]);$.restore();}else _drawImage(m,X,y,w,h[2]);}
+  if(m){ // campamento a media distancia: se repite del derecho y del revés, y en la sabana entra además otro distinto
+    const L=[['medio'+n,0],['medio'+n,1]];if(GX['medio'+n+'b'])L.push(['medio'+n+'b',0]);const tot=L.reduce((s,k)=>s+HJ[k[0]][1]-10,0);
+    for(let X=-(q%tot),k=0;X<W;k++){const[a,r]=L[k%L.length],h=HJ[a],y=GROUND_Y+3-h[2];if(X+h[1]>0){if(r){$.save();$.translate(X+h[1],y);$.scale(-1,1);_drawImage(GX[a],0,0,h[1],h[2]);$.restore();}else _drawImage(GX[a],X,y,h[1],h[2]);}X+=h[1]-10;}
   }else{const im=GX['cerca'+n],y=106;
   for(let k=Math.floor(q/1000);k*1000<q+W;k++){const X=k*1000-q;if(k%2){$.save();$.translate(X+1000,y);$.scale(-1,1);_drawImage(im,0,0,1000,120);$.restore();}else _drawImage(im,X,y,1000,120);}}
   if(n<2)bruma(150,76,0.45,[0.22,0.34][n],-0.16);
