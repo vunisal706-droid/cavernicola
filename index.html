@@ -71,7 +71,7 @@ body{
   position: relative;
   /* Ocupa el máximo posible de la pantalla manteniendo 16:9 */
   width: min(100vw, calc(100dvh * 16 / 9));
-  height: min(100dvh, calc(100vw * 9 / 16));
+  height: min(100dvh, calc(100vw * 13 / 16));
   background: #000;
   border: 3px solid #222;
   border-radius: 4px;
@@ -231,7 +231,7 @@ const C=document.getElementById('C'),$=C.getContext('2d');
 const W=480,H=270;
 
 // === Renderizado en alta resolución: gráficos nítidos ===
-let RS=1;
+let RS=1,EX=0; // EX: tierra de más que se ve por debajo en pantallas altas
 function resizeCanvas(){
   const cont=document.getElementById('game-container');
   const rect=cont.getBoundingClientRect();
@@ -239,7 +239,8 @@ function resizeCanvas(){
   // Tope 3×: nítido y ligero también en pizarras 4K y PCs lentos
   RS=Math.max(1,Math.min(3,(rect.width*dpr)/W));
   C.width=Math.round(W*RS);
-  C.height=Math.round(H*RS);
+  EX=Math.max(0,W*rect.height/rect.width-H);if(EX<1.5)EX=0;
+  C.height=Math.round((H+EX)*RS);
   $.imageSmoothingEnabled=true;
   if('imageSmoothingQuality' in $)$.imageSmoothingQuality='high';
   $.lineJoin='round';
@@ -428,7 +429,7 @@ let mouseX=0,mouseY=0;
 C.addEventListener('mousemove',e=>{
   const rect=C.getBoundingClientRect();
   mouseX=(e.clientX-rect.left)*(W/rect.width);
-  mouseY=(e.clientY-rect.top)*(H/rect.height);
+  mouseY=(e.clientY-rect.top)*((H+EX)/rect.height);
 });
 C.addEventListener('click',e=>{
   initAudio();
@@ -439,7 +440,7 @@ C.addEventListener('touchstart',e=>{
   if(e.touches.length>0){
     const rect=C.getBoundingClientRect();
     mouseX=(e.touches[0].clientX-rect.left)*(W/rect.width);
-    mouseY=(e.touches[0].clientY-rect.top)*(H/rect.height);
+    mouseY=(e.touches[0].clientY-rect.top)*((H+EX)/rect.height);
     if(mathQuiz.active)handleKeyboardClick();
   }
   e.preventDefault();
@@ -983,14 +984,18 @@ function genLevel(){
   const cfg=levelConfig[currentLevel]||levelConfig[1];
   platforms.push({x:0,y:GROUND_Y,w:LEVEL_W,h:60,type:'ground',color:cfg.groundColor});
 
+  // Escaleras de 1 a 3 plataformas: cada una se alcanza de un salto desde la anterior
   const fl=[];
-  const platCount=18+currentLevel*4;
-  for(let i=0;i<platCount;i++){
-    const x=250+i*(LEVEL_W/platCount)+Math.random()*80;
-    const hIdx=Math.floor(Math.random()*cfg.platformHeight.length);
-    fl.push({x:x,y:cfg.platformHeight[hIdx],w:60+Math.random()*40});
+  const platCount=18+currentLevel*4,ALT=[GROUND_Y-60,GROUND_Y-106,GROUND_Y-150],grupos=Math.round(platCount/2.2),ancho=(LEVEL_W-900)/grupos;
+  for(let i=0;i<grupos;i++){
+    let x=260+i*ancho+Math.random()*20;const n=1+(i%3===2?2:i%3);
+    for(let j=0;j<n;j++){const w=62+Math.random()*24;fl.push({x:x,y:ALT[j],w:w,fin:j===n-1});x+=w+14+Math.random()*18;}
   }
-  for(const f of fl)platforms.push({x:f.x,y:f.y,w:f.w,h:11,type:'float'});
+  for(const f of fl){
+    platforms.push({x:f.x,y:f.y,w:f.w,h:11,type:'float'});
+    // arriba hay premio: huevos de dinosaurio y, en las más altas, a veces un corazón
+    if(f.fin)pickups.push({x:f.x+f.w/2-7,y:f.y-20,dy:f.y-20,w:14,h:16,type:f.y===ALT[2]&&Math.random()<0.3?'heart':'egg',life:1e9,fijo:true,ft:Math.random()*6});
+  }
 
   // Generar obstáculos (rocas en el suelo que hay que saltar)
   const obstacleCount=8+currentLevel*3;
@@ -998,8 +1003,7 @@ function genLevel(){
     const x=400+i*((LEVEL_W-800)/obstacleCount)+Math.random()*100;
     const obsType=Math.random()>0.5?'rock':'stump';
     const obsW=obsType==='rock'?20+Math.random()*15:25;
-    let obsH=obsType==='rock'?18+Math.random()*12:20;
-    for(const f of fl)if(f.x<x+obsW+18&&f.x+f.w>x-18)obsH=Math.min(obsH,GROUND_Y-f.y-11-32);
+    const obsH=obsType==='rock'?18+Math.random()*12:20;
     platforms.push({
       x:x,
       y:GROUND_Y-obsH,
@@ -1151,7 +1155,7 @@ function update(){
     if(P.vy>8)P.vy=8;
     P.x+=P.vx;
     for(const p of platforms){
-      if(overlap(P,p)){
+      if(p.type!=='float'&&overlap(P,p)){
         if(P.vx>0)P.x=p.x-P.w;
         if(P.vx<0)P.x=p.x+p.w;
       }
@@ -1160,6 +1164,8 @@ function update(){
     const cae=P.vy;
     P.onGround=false;
     for(const p of platforms){
+      // a las plataformas se sube desde abajo: solo paran al caer encima
+      if(p.type==='float'&&(P.vy<=0||P.y+P.h-P.vy>p.y+1))continue;
       if(overlap(P,p)){
         if(P.vy>0){
           P.y=p.y-P.h;
@@ -1230,7 +1236,8 @@ function update(){
       const pk=pickups[i];
       if(overlap(P,pk)){
         sfxPickup();
-        if(pk.type==='heart')lives=Math.min(lives+1,5);
+        if(pk.type==='egg')score+=100;
+        else if(pk.type==='heart')lives=Math.min(lives+1,5);
         else if(pk.type==='stone'){playerWeapon='stone';score+=100;}
         else if(pk.type==='spear'){playerWeapon='spear';score+=200;}
         else if(pk.type==='club'){playerWeapon='club';score+=200;}
@@ -1432,7 +1439,7 @@ function update(){
   for(const pk of pickups){
     pk.ft=(pk.ft||0)+0.05;
     pk.dy=pk.y+Math.sin(pk.ft)*3;
-    pk.life--;
+    if(!pk.fijo)pk.life--;
     if(pk.life<=0)pickups.splice(pickups.indexOf(pk),1);
   }
   
@@ -1564,7 +1571,7 @@ function draw(){
   const sx=shake?(Math.random()-0.5)*shake:0;
   const sy=shake?(Math.random()-0.5)*shake:0;
   $.save();
-  $.translate(sx,sy);
+  if(shake){$.translate(W/2+sx,H/2+sy);$.scale(1.03,1.03);$.translate(-W/2,-H/2);}
   drawBg();
   $.save();
   $.translate(-camX,0);
@@ -1842,6 +1849,7 @@ function drawPks(){
     const dy=pk.dy||pk.y,s=pk.type==='heart'?'heart':pk.type,a=0.3+0.15*Math.sin(frame*0.12+pk.x);
     const g=$.createRadialGradient(pk.x+7,dy+7,1,pk.x+7,dy+7,13);g.addColorStop(0,'rgba(255,235,140,'+(a+0.2)+')');g.addColorStop(1,'rgba(255,235,140,0)');
     $.fillStyle=g;$.fillRect(pk.x-7,dy-7,28,28);
+    if(pk.type==='egg'){oval($,pk.x+7,dy+9,5.4,7,'#f6ead0',OL,0.8);oval($,pk.x+5,dy+7,1.4,1.4,'#3fa07a');oval($,pk.x+9,dy+11,1.6,1.6,'#3fa07a');continue;}
     $.drawImage(SC[s],pk.x,dy);
   }
 }
@@ -2301,7 +2309,7 @@ function drawWin(){
 // nombre: [fotogramas, ancho, alto, ancla x, ancla y] en puntos del juego
 const HJ={heroe:[13,68,52,.441,.971],rap:[6,54,38,.519,.974],rex:[7,112,80,.527,.9875],tri:[6,64,43,.43,.977],mam:[7,90,72,.378,.986],sie:[6,42,24,.5,.958],pte:[6,50,40,.44,.5],mur:[6,33,24.7,.5,.5],
   palm:[2,64,86,.5,.988],hele:[2,34,22,.5,.95],arbj:[2,62,80,.5,.988],arbu:[2,32,19,.5,.95],seta:[2,16,14,.5,.93],esta:[2,20,33,.5,.97],cris:[3,24,24,.5,.96],crad:[1,30,17,.5,.94],hues:[1,24,14,.5,.93],cost:[1,50,27,.5,.96],acac:[2,84,60,.5,.983],hier:[2,26,17,.5,.94],arbs:[2,54,56,.5,.982],volc:[1,120,86,.5,.988],
-  obro:[4,36,27,.5,.963],toco:[4,36,27,.5,.963],cofc:[2,27,27,.5,.963],arma:[6,18,18,.5,.5],lanz:[1,32,10,.469,.5],garr:[1,22,22,.5,.5],bolf:[4,20,20,.5,.5],pl:[4,86,34,.5,.235],h_idle:[1,174,259,.52,1],h_win:[1,160,266,.55,1],
+  obro:[4,36,27,.5,.963],toco:[4,36,27,.5,.963],cofc:[2,27,27,.5,.963],huev:[1,16,20,.5,.95],arma:[6,18,18,.5,.5],lanz:[1,32,10,.469,.5],garr:[1,22,22,.5,.5],bolf:[4,20,20,.5,.5],pl:[4,86,34,.5,.235],h_idle:[1,174,259,.52,1],h_win:[1,160,266,.55,1],
   g0:[1,480,63],g1:[1,480,63],g2:[1,480,63],g3:[1,480,63],fondo0:[1,620,270],fondo1:[1,620,270],fondo2:[1,620,270],fondo3:[1,620,270],cerca0:[1,1000,120],cerca1:[1,1000,120],cerca2:[1,1000,120],cerca3:[1,1000,120],bruma:[1,512,96]};
 let GX=null;const LZ={};
 (function(){
@@ -2332,7 +2340,8 @@ function fondo3D(){
   for(let k=Math.floor(q/1000);k*1000<q+W;k++){const X=k*1000-q;if(k%2){$.save();$.translate(X+1000,y);$.scale(-1,1);_drawImage(im,0,0,1000,120);$.restore();}else _drawImage(im,X,y,1000,120);}
   if(n<2)bruma(150,76,0.45,[0.22,0.34][n],-0.16);
 }
-function suelo3D(){const g=GX['g'+(currentLevel-1)];for(let X=Math.floor(camX/480)*480;X<camX+W;X+=480)_drawImage(g,X,GROUND_Y-8,480.4,63);
+let camSuelo=0,nivSuelo=1;
+function suelo3D(){camSuelo=camX;nivSuelo=currentLevel;const g=GX['g'+(currentLevel-1)];for(let X=Math.floor(camX/480)*480;X<camX+W;X+=480)_drawImage(g,X,GROUND_Y-8,480.4,63);
   if(currentLevel===4){const a=0.10+0.06*Math.sin(frame*0.05);$.fillStyle='rgba(255,90,20,'+a+')';$.fillRect(camX-10,GROUND_Y+4,W+20,60);}}
 // adornos de cada nivel: [hoja, fotograma, tamaño]
 const ADO={tree1:['arbj',-1,1.1],palm:['palm',-1,1],fern:['hele',-1,1],bush:['arbu',-1,1],flower:['arbu',1,0.55],mushroom:['seta',-2,1.15],bone:['cost',0,0.8],stalag:['esta',-1,1.1],crystal:['cris',-3,1],skull:['crad',0,0.8],rock1:['cost',0,0.9],acacia:['acac',-1,1.12],drygrass:['hier',0,1.2],lavarock:['hier',1,1.1],deadtree:['arbs',-1,1.15],volcano:['volc',0,1.25]};
@@ -2362,7 +2371,8 @@ function dibujar3D(){
     if(!c.open){const by=c.y-13+Math.sin(frame*0.08+c.x)*1.6;oval($,x,by,6,6,'#fff',OL,0.8);oval($,x,by,4.8,4.8,c.isAddition?'#22a04a':'#e8640c');$.strokeStyle='#fff';$.lineWidth=1.7;$.lineCap='round';$.beginPath();$.moveTo(x-2.6,by);$.lineTo(x+2.6,by);if(c.isAddition){$.moveTo(x,by-2.6);$.lineTo(x,by+2.6);}$.stroke();}
   }
   for(const pk of pickups){
-    if(!ve(pk.x,30)||(pk.life<120&&pk.life%12<4))continue;const x=pk.x+pk.w/2,y=(pk.dy||pk.y)+pk.h/2-2;luz(pk.type==='fire'?'fuego':'oro',x,y,19,0.6+0.12*Math.sin(frame*0.12+pk.x));
+    if(!ve(pk.x,30)||(!pk.fijo&&pk.life<120&&pk.life%12<4))continue;const x=pk.x+pk.w/2,y=(pk.dy||pk.y)+pk.h/2-2;luz(pk.type==='fire'?'fuego':'oro',x,y,19,0.6+0.12*Math.sin(frame*0.12+pk.x));
+    if(pk.type==='egg'){pinta('huev',0,x,y+9,1,1);continue;}
     pinta('arma',{stone:0,spear:1,club:2,fire:3,heart:4}[pk.type]||0,x,y,1,1.15);
   }
   for(const e of enemies)if(!e.dead&&e.active&&ve(e.x+e.w/2,70))enemigo3(e);
@@ -2494,6 +2504,16 @@ function drawHUD3(){
   if(b){panel(W/2-74,29,148,20);$.font='bold 9px '+FT;$.fillStyle='#ffe9a8';$.textAlign='center';$.fillText(b.type==='trex'?'TIRANOSAURIO':'MAMUT GIGANTE',W/2,38.6);const k=Math.max(0,b.hp)/(b.type==='trex'?25:20);rrect($,W/2-62,41.5,124,4.4,2.2,'rgba(255,255,255,.2)');if(k>0)rrect($,W/2-62,41.5,Math.max(4,124*k),4.4,2.2,'#ff5a3c');$.textAlign='left';}
 }
 
+// En pantallas más altas que 16:9 se ve más tierra por debajo, sin franjas
+function bajoTierra(){
+  if(EX<=0)return;
+  if(GX){const i=GX['g'+(nivSuelo-1)],k=189/63,alto=Math.min(EX,48);
+    for(let y=0;y<EX;y+=48){const h=Math.min(48,EX-y),abajo=(y/48)%2===0;for(let X=Math.floor(camSuelo/480)*480;X<camSuelo+W;X+=480){$.save();if(abajo){$.translate(X-camSuelo,H+y+h);$.scale(1,-1);_drawImage(i,0,i.height-h*k,i.width,h*k,0,0,480.4,h+0.4);}else{$.translate(X-camSuelo,H+y);_drawImage(i,0,i.height-48*k,i.width,h*k,0,0,480.4,h+0.4);}$.restore();}}
+  }else{$.fillStyle='#3a2414';$.fillRect(0,H,W,EX);}
+  const g=$.createLinearGradient(0,H,0,H+EX);g.addColorStop(0,'rgba(20,10,6,.12)');g.addColorStop(1,'rgba(20,10,6,.55)');$.fillStyle=g;$.fillRect(0,H,W,EX);
+  if(mathQuiz.active&&state==='playing'){$.fillStyle='rgba(60,34,12,.42)';$.fillRect(0,H,W,EX);}
+}
+
 function startGame_(){
   score=0;
   lives=3;
@@ -2536,7 +2556,7 @@ function loop(now){
   let steps=0;
   while(acc>=STEP&&steps<6){update();acc-=STEP;steps++;}
   if(steps>=6)acc=0;
-  draw();
+  draw();$.setTransform(RS,0,0,RS,0,0);bajoTierra();
   if(document.body.classList.contains('quiz')!==mathQuiz.active)document.body.classList.toggle('quiz',mathQuiz.active);
   // Si el equipo va lento, se quitan adornos
   if(!ligero&&GX&&state==='playing'){const d=now-antes;if(d<400){lento=lento*0.98+d*0.02;if(++cuadros>180&&lento>30)ligero=true;}}
@@ -2548,11 +2568,11 @@ requestAnimationFrame(loop);
 <script>
 /* Aviso de novedades: sale una sola vez en cada dispositivo */
 (function(){
-  var K='trog-novedad',ID='2026-12-30-aspecto';
+  var K='trog-novedad',ID='2026-12-30-escaleras';
   try{if(localStorage.getItem(K)===ID)return;}catch(e){return;}
   var d=document.createElement('div');d.setAttribute('role','status');
   d.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:calc(100% - 28px);background:#fff8e6;color:#3a1e08;border:2px solid #3a1e08;border-radius:14px;padding:10px 14px;font:14px/1.35 Arial,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 8px 22px rgba(0,0,0,.35)';
-  d.innerHTML='<span><b>Novedad:</b> nuevo héroe, dinosaurios en 3D y cuatro mundos nuevos.</span><button type="button" style="border:0;background:#ffb400;color:#3a1e08;font:bold 14px Arial;border-radius:9px;padding:6px 12px;cursor:pointer">Vale</button>';
+  d.innerHTML='<span><b>Novedad:</b> ahora puedes subir a todas las plataformas y buscar los huevos de dinosaurio.</span><button type="button" style="border:0;background:#ffb400;color:#3a1e08;font:bold 14px Arial;border-radius:9px;padding:6px 12px;cursor:pointer">Vale</button>';
   function fuera(){try{localStorage.setItem(K,ID);}catch(e){}d.remove();}
   d.querySelector('button').onclick=fuera;setTimeout(fuera,9000);
   document.body.appendChild(d);

@@ -22,7 +22,7 @@ def ao(k,sat=1.25,con=.4,g=1.2,f=.6,t=(1,1,1),fr=1):
     n=L(k).copy();d=L('_'+k)[...,0];o=oc(d,(n[...,3]>.5).astype(np.float32),[(2.2,.6),(7,.8)],9);n[...,:3]*=1-f*o[...,None]*np.array([.85,1,1.05]);n[...,:3]=np.clip(color(n[...,:3],sat,con,g)*np.array(t),0,1);return n
 # personajes
 for k,g in(('rap',1.15),('rex',1.1),('tri',1.2),('mam',1.35),('sie',1.15),('pte',1.15),('mur',1.0)):guarda(ao(k,1.2,.45,g),k,88)
-for k in('palm','hele','arbj','arbu','esta','crad','hues','cost','acac','hier','term','arbs','toco','cofc','lanz','garr'):guarda(ao(k,1.3,.4,{'crad':1.5,'hues':1.5,'cost':1.5,'hier':1.4}.get(k,1.3)),k,84)
+for k in('palm','hele','arbj','arbu','esta','crad','hues','cost','acac','hier','term','arbs','toco','huev','cofc','lanz','garr'):guarda(ao(k,1.3,.4,{'crad':1.5,'hues':1.5,'cost':1.5,'hier':1.4}.get(k,1.3)),k,84)
 for k,c in(('seta','#b06aff'),('cris','#58b8ff'),('laro','#ff6a20'),('obro','#ff6a20'),('pl','#ff8a40')):
     n=ao(k,1.5 if k=='cris' else 1.3,.4,1.9 if k=='cris' else 1.35);guarda(luzde(n,k,c,.5 if k in('pl','cris') else .7),k,86)
 guarda(luzde(ao('volc',1.2,.4,1.2),'volc','#ff6a20',.8,8),'volc',82)
